@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>СмартКамера - Автоматична камера схову</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="kiosk-shell" id="kioskShell">
+    <!-- Top Header / Statusbar -->
+    <header class="kiosk-header">
+      <div class="header-status">
+        <div class="status-pill" id="freeCellsPill">
+          <span class="status-dot"></span>
+          <span id="freeCellsText">Вільних комірок: 14 з 20</span>
+        </div>
+        <div class="clock-pill" id="clockDisplay">--:--</div>
+      </div>
+
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="uk">UA</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <button type="button" class="ctrl-btn help-btn" id="helpBtn">
+          <span class="q-mark">?</span> <span data-i18n="helpBtn">Допомога</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Viewport -->
+    <main class="kiosk-main" id="kioskMain">
+      <!-- Screen: Home -->
+      <section class="screen active" id="screen-home">
+        <div class="home-hero">
+          <h1 class="hero-title" data-i18n="heroTitle">Автоматична камера схову</h1>
+        </div>
+
+        <div class="home-actions">
+          <button type="button" class="action-card primary-action" id="btnStartStore">
+            <div class="action-icon">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="8" y="14" width="32" height="26" rx="4" stroke="currentColor" stroke-width="3"/>
+                <path d="M17 14V10C17 7.79 18.79 6 21 6H27C29.21 6 31 7.79 31 10V14" stroke="currentColor" stroke-width="3"/>
+                <path d="M24 21V33M18 27H30" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="action-body">
+              <div class="action-title" data-i18n="actStoreTitle">Здати речі на зберігання</div>
+              <div class="action-desc" data-i18n="actStoreDesc">Обрати комірку, встановити час та PIN-код</div>
+            </div>
+          </button>
+
+          <button type="button" class="action-card secondary-action" id="btnStartPickup">
+            <div class="action-icon">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="8" y="8" width="22" height="32" rx="3" stroke="currentColor" stroke-width="3"/>
+                <path d="M30 24H42M42 24L37 19M42 24L37 29" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="24" cy="24" r="2" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="action-body">
+              <div class="action-title" data-i18n="actPickupTitle">Забрати речі</div>
+              <div class="action-desc" data-i18n="actPickupDesc">Відкрити комірку за номером та PIN-кодом</div>
+            </div>
+          </button>
+
+          <button type="button" class="action-card secondary-action" id="btnStartExtend">
+            <div class="action-icon">
+              <svg viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="16" stroke="currentColor" stroke-width="3"/>
+                <path d="M24 14V24L31 28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="action-body">
+              <div class="action-title" data-i18n="actExtendTitle">Продовжити зберігання</div>
+              <div class="action-desc" data-i18n="actExtendDesc">Додати години до активного замовлення</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="tariff-strip">
+          <div class="tariff-strip-header">
+            <span class="tariff-strip-title" data-i18n="tariffQuickTitle">Розміри й тарифи</span>
+
+          </div>
+          <div class="tariff-cards" id="homeTariffCards"></div>
+            <span class="tariff-strip-note" data-i18n="tariffDiscountNote">Знижки: −10% від 12 год, −20% від 24 год</span>
+        </div>
+      </section>
+
+      <!-- Wizard Header (shared for Store steps 1-4) -->
+      <div class="wizard-bar hidden" id="wizardBar">
+        <button type="button" class="back-btn" id="wizardBackBtn">
+          <span>←</span> <span data-i18n="btnBack">Назад</span>
+        </button>
+        <div class="breadcrumbs" id="wizardBreadcrumbs">
+          <div class="crumb active" data-step="1"><span class="crumb-num">1</span><span data-i18n="step1Short">Комірка</span></div>
+          <div class="crumb-line"></div>
+          <div class="crumb" data-step="2"><span class="crumb-num">2</span><span data-i18n="step2Short">Термін і PIN</span></div>
+          <div class="crumb-line"></div>
+          <div class="crumb" data-step="3"><span class="crumb-num">3</span><span data-i18n="step3Short">Оплата</span></div>
+          <div class="crumb-line"></div>
+          <div class="crumb" data-step="4"><span class="crumb-num">4</span><span data-i18n="step4Short">Готово</span></div>
+        </div>
+        <div class="wizard-summary-pill hidden" id="wizardSummaryPill"></div>
+      </div>
+
+      <!-- Screen: Step 1 (Size & Locker Map) -->
+      <section class="screen" id="screen-step1">
+        <div class="step1-layout">
+          <div class="step1-left">
+            <h2 class="section-title" data-i18n="step1SizeTitle">1. Оберіть розмір багажу</h2>
+            <div class="size-list" id="sizeFilterList"></div>
+            <button type="button" class="auto-pick-btn" id="autoPickBtn">
+              <span data-i18n="autoPickBtn">Підібрати вільну комірку</span>
+            </button>
+          </div>
+
+          <div class="step1-right">
+            <div class="map-header">
+              <h2 class="section-title" data-i18n="step1MapTitle">2. Натисніть на вільну комірку на схемі</h2>
+              <div class="map-legend">
+                <span class="leg-item"><i class="leg-box free"></i><span data-i18n="legFree">Вільна</span></span>
+                <span class="leg-item"><i class="leg-box selected"></i><span data-i18n="legSelected">Обрана</span></span>
+                <span class="leg-item"><i class="leg-box occupied"></i><span data-i18n="legOccupied">Зайнята</span></span>
+              </div>
+            </div>
+
+            <div class="locker-rack" id="lockerRack"></div>
+
+            <div class="selected-cell-bar" id="selectedCellBar">
+              <div class="selected-cell-info" id="selectedCellInfo">
+                <span class="placeholder-text" data-i18n="selectCellPrompt">Оберіть вільну комірку на схемі вище</span>
+              </div>
+              <button type="button" class="primary-btn" id="step1NextBtn" disabled>
+                <span data-i18n="btnNext">Далі</span> →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen: Step 2 (Duration & PIN) -->
+      <section class="screen" id="screen-step2">
+        <div class="step2-layout">
+          <div class="panel-card duration-panel">
+            <h2 class="section-title" data-i18n="step2DurTitle">Тривалість зберігання</h2>
+            <div class="quick-hours" id="quickHours">
+              <button type="button" class="qh-btn" data-hours="1">1 <span data-i18n="unitHour">год</span></button>
+              <button type="button" class="qh-btn" data-hours="3">3 <span data-i18n="unitHour">год</span></button>
+              <button type="button" class="qh-btn active" data-hours="6">6 <span data-i18n="unitHour">год</span></button>
+              <button type="button" class="qh-btn" data-hours="12">12 <span data-i18n="unitHour">год</span> <em>−10%</em></button>
+              <button type="button" class="qh-btn" data-hours="24">24 <span data-i18n="unitHour">год</span> <em>−20%</em></button>
+            </div>
+
+            <div class="slider-row">
+              <button type="button" class="spin-btn" id="hoursMinus" aria-label="Зменшити">−</button>
+              <input type="range" id="hoursSlider" min="1" max="48" value="6" />
+              <button type="button" class="spin-btn" id="hoursPlus" aria-label="Збільшити">+</button>
+              <div class="hours-badge"><span id="hoursVal">6</span> <span data-i18n="unitHour">год</span></div>
+            </div>
+
+            <div class="price-breakdown" id="priceBreakdown">
+              <div class="pb-row">
+                <span data-i18n="pbRate">Тариф за годину:</span>
+                <strong id="pbRateVal">35 грн</strong>
+              </div>
+              <div class="pb-row">
+                <span data-i18n="pbDiscount">Знижка:</span>
+                <strong id="pbDiscountVal">0 грн</strong>
+              </div>
+              <div class="pb-row">
+                <span data-i18n="pbUntil">Зберігання до:</span>
+                <strong id="pbUntilVal">20:30</strong>
+              </div>
+              <div class="pb-total">
+                <span data-i18n="pbTotal">До сплати:</span>
+                <strong id="pbTotalVal">210 грн</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card pin-panel">
+            <div class="pin-header-row">
+              <h2 class="section-title" data-i18n="step2PinTitle">Створіть 4-значний PIN-код</h2>
+              <button type="button" class="gen-pin-btn" id="genPinBtn" data-i18n="genPinBtn">Згенерувати PIN</button>
+            </div>
+            <p class="pin-hint" data-i18n="step2PinHint">Цей код знадобиться, щоб забрати або продовжити зберігання речей</p>
+
+            <div class="pin-boxes" id="storePinBoxes">
+              <input type="text" maxlength="1" inputmode="numeric" class="pin-digit" data-idx="0" readonly />
+              <input type="text" maxlength="1" inputmode="numeric" class="pin-digit" data-idx="1" readonly />
+              <input type="text" maxlength="1" inputmode="numeric" class="pin-digit" data-idx="2" readonly />
+              <input type="text" maxlength="1" inputmode="numeric" class="pin-digit" data-idx="3" readonly />
+            </div>
+
+            <div class="numpad" id="storeNumpad">
+              <button type="button" class="num-btn" data-num="1">1</button>
+              <button type="button" class="num-btn" data-num="2">2</button>
+              <button type="button" class="num-btn" data-num="3">3</button>
+              <button type="button" class="num-btn" data-num="4">4</button>
+              <button type="button" class="num-btn" data-num="5">5</button>
+              <button type="button" class="num-btn" data-num="6">6</button>
+              <button type="button" class="num-btn" data-num="7">7</button>
+              <button type="button" class="num-btn" data-num="8">8</button>
+              <button type="button" class="num-btn" data-num="9">9</button>
+              <button type="button" class="num-btn fn" data-action="clear" data-i18n="numClear">Очист.</button>
+              <button type="button" class="num-btn" data-num="0">0</button>
+              <button type="button" class="num-btn fn" data-action="back">⌫</button>
+            </div>
+
+            <p class="pin-hint" data-i18n="rememberPin"></p>
+
+            <button type="button" class="primary-btn full-w" id="step2NextBtn" disabled>
+              <span data-i18n="btnToPay">Перейти до оплати</span> →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen: Step 3 (Review & Payment) -->
+      <section class="screen" id="screen-step3">
+        <div class="step3-layout">
+          <div class="panel-card review-card">
+            <h2 class="section-title" data-i18n="step3ReviewTitle">Перевірте деталі замовлення</h2>
+            <div class="review-grid" id="reviewGrid"></div>
+            <div class="review-note" data-i18n="step3EditNote">
+              Потрібно змінити комірку чи час? Натисніть «Назад» у верхньому меню.
+            </div>
+          </div>
+
+          <div class="panel-card payment-card">
+            <h2 class="section-title" data-i18n="step3PayTitle">Оберіть спосіб оплати</h2>
+            <div class="pay-methods" id="payMethods">
+              <label class="pay-option selected">
+                <input type="radio" name="payMethod" value="card" checked />
+                <div class="pay-opt-text">
+                  <strong data-i18n="payCardTitle">Банківська картка / NFC</strong>
+                  <span data-i18n="payCardDesc">Visa, Mastercard, Apple Pay, Google Pay</span>
+                </div>
+              </label>
+
+
+              <label class="pay-option">
+                <input type="radio" name="payMethod" value="cash" />
+                <div class="pay-opt-text">
+                  <strong data-i18n="payCashTitle">Готівка</strong>
+                  <span data-i18n="payCashDesc">Купюроприймач терміналу</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="pay-progress hidden" id="payProgress">
+              <div class="pay-progress-label" id="payProgressLabel" data-i18n="payProcessing">Обробка платежу... Піднесіть картку або смартфон</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="payProgressFill"></div>
+              </div>
+            </div>
+
+            <button type="button" class="primary-btn pay-btn full-w" id="payNowBtn">
+              <span id="payBtnText">Сплатити 210 грн</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen: Step 4 (Locker Opened) -->
+      <section class="screen" id="screen-step4">
+        <div class="success-banner">
+          <div class="success-check">✓</div>
+          <div>
+            <h2 class="success-title" id="openedBannerTitle">Оплата успішна! Комірка B-04 відкрита</h2>
+            <p class="success-sub" id="openedBannerSub" data-i18n="step4Sub">Покладіть речі всередину та щільно зачиніть дверцята</p>
+          </div>
+        </div>
+
+        <div class="step4-layout">
+          <div class="panel-card mini-map-card">
+            <h3 class="card-subtitle" data-i18n="step4LocTitle">Розташування вашої комірки</h3>
+            <div class="mini-rack" id="step4MiniRack"></div>
+            <div class="loc-hint" id="step4LocHint">Секція B • Середній рівень</div>
+          </div>
+
+          <div class="panel-card">
+            <h3 class="card-subtitle" data-i18n="returnTitle">Як забрати речі</h3>
+            <p data-i18n="returnHint"></p>
+            <figure class="demo-code">
+              <img src="demo.svg" width="116" height="116" alt="">
+              <figcaption data-i18n="demoLabel">Зразок QR-коду</figcaption>
+            </figure>
+            <button type="button" class="primary-btn finish-door-btn full-w" id="closeDoorStoreBtn">
+              <span data-i18n="btnDoorClosedStore">Я поклав речі та зачинив дверцята</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen: Pickup / Extend -->
+      <section class="screen" id="screen-pickup">
+        <div class="pickup-top">
+          <button type="button" class="back-btn" id="pickupBackBtn">
+            <span>←</span> <span data-i18n="btnBackHome">На головну</span>
+          </button>
+          <h2 class="section-title" id="pickupPageTitle">Забрати речі з камери схову</h2>
+        </div>
+
+        <div class="pickup-layout">
+          <div class="panel-card pickup-form-card">
+            <div class="pickup-field">
+              <label data-i18n="pickupCellLabel">Номер комірки</label>
+              <div class="cell-input-row">
+                <input type="text" id="pickupCellInput" class="cell-text-input" placeholder="B-04" readonly />
+
+              </div>
+              <div class="occupied-chips" id="occupiedChips"></div>
+            </div>
+
+            <div class="pickup-field">
+              <label data-i18n="pickupPinLabel">Введіть 4-значний PIN-код</label>
+              <div class="pin-boxes" id="pickupPinBoxes">
+                <input type="password" maxlength="1" class="pin-digit" readonly />
+                <input type="password" maxlength="1" class="pin-digit" readonly />
+                <input type="password" maxlength="1" class="pin-digit" readonly />
+                <input type="password" maxlength="1" class="pin-digit" readonly />
+              </div>
+            </div>
+
+            <div class="pickup-error hidden" id="pickupError"></div>
+
+            <div id="extendExtraBlock" class="extend-extra hidden">
+              <label data-i18n="extendHoursLabel">Додати годин зберігання:</label>
+              <div class="quick-hours" id="extendHoursBtns">
+                <button type="button" class="qh-btn active" data-add="2">+2 <span data-i18n="unitHour">год</span></button>
+                <button type="button" class="qh-btn" data-add="4">+4 <span data-i18n="unitHour">год</span></button>
+                <button type="button" class="qh-btn" data-add="12">+12 <span data-i18n="unitHour">год</span></button>
+              </div>
+            </div>
+
+            <button type="button" class="primary-btn full-w" id="pickupSubmitBtn">
+              <span data-i18n="btnOpenCell">Відкрити комірку</span>
+            </button>
+          </div>
+
+          <div class="panel-card pickup-numpad-card" id="pickupNumpadCard">
+            <h3 class="card-subtitle" data-i18n="numpadTitle">Сенсорна клавіатура PIN</h3>
+            <div class="numpad" id="pickupNumpad">
+              <button type="button" class="num-btn" data-num="1">1</button>
+              <button type="button" class="num-btn" data-num="2">2</button>
+              <button type="button" class="num-btn" data-num="3">3</button>
+              <button type="button" class="num-btn" data-num="4">4</button>
+              <button type="button" class="num-btn" data-num="5">5</button>
+              <button type="button" class="num-btn" data-num="6">6</button>
+              <button type="button" class="num-btn" data-num="7">7</button>
+              <button type="button" class="num-btn" data-num="8">8</button>
+              <button type="button" class="num-btn" data-num="9">9</button>
+              <button type="button" class="num-btn fn" data-action="clear" data-i18n="numClear">Очист.</button>
+              <button type="button" class="num-btn" data-num="0">0</button>
+              <button type="button" class="num-btn fn" data-action="back">⌫</button>
+            </div>
+          </div>
+
+          <div class="panel-card pickup-opened-card hidden" id="pickupOpenedCard">
+            <div class="success-banner compact">
+              <div class="success-check">✓</div>
+              <div>
+                <h3 id="pickupOpenedTitle">Комірка B-04 відкрита!</h3>
+                <p id="pickupOpenedDesc">Заберіть свої речі та зачиніть дверцята.</p>
+              </div>
+            </div>
+            <div class="mini-rack" id="pickupMiniRack"></div>
+            <button type="button" class="primary-btn finish-door-btn full-w" id="closeDoorPickupBtn">
+              <span data-i18n="btnDoorClosedPickup">Я забрав речі та зачинив дверцята</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Statusbar -->
+    <footer class="kiosk-footer">
+      <span id="footerHint" data-i18n="footerReady">Термінал № 04</span>
+      <span class="footer-support" data-i18n="footerSupport">Цілодобова підтримка: 0 800 500 240</span>
+    </footer>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="helpModalTitle">Довідка користувача</h3>
+        <button type="button" class="modal-close" id="closeHelpBtn">✕</button>
+      </div>
+      <div class="modal-body" id="helpModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toastBox"></div>
+
+
+  <script src="app.js"></script>
+</body>
+</html>
